@@ -770,6 +770,21 @@ describe('the Assistant page', () => {
     expect(screen.getByRole('textbox', { name: 'Message to the Assistant' }).query()).toBeNull()
   })
 
+  it('keeps the words of a table cell whole and scrolls a wide table inside itself', async () => {
+    await resizeTo(390, 844)
+    fakeAssistant([said('| Field | Type | Example | Address |\n|---|---|---|---|\n| `refreshInterval` | number | 15 | https://api.open-meteo.com/v1/forecast?latitude=48.2&longitude=16.4 |')])
+    const screen = await mountAssistant()
+    await ask(screen, 'Describe the fields.')
+    await expect.element(screen.getByRole('table')).toBeVisible()
+
+    const table = screen.getByRole('table').element() as HTMLElement
+    expect(table.scrollWidth).toBeGreaterThan(table.clientWidth)
+    for (const cell of table.querySelectorAll('th')) expect(cell.getBoundingClientRect().height).toBeLessThan(60)
+    expect(getComputedStyle(table).overflowWrap).toBe('normal')
+    await expectNoHorizontalOverflow()
+    await resetViewport()
+  })
+
   it('is accessible and does not scroll sideways, empty and with a conversation and its closing note', async () => {
     fakeAssistant([
       called('call-1', 'create-plugin', { kind: 'Poll', name: 'Morning weather' }, WEATHER),
